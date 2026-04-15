@@ -1,0 +1,6 @@
+{
+  "name": "Mice Escape",
+  "description": "A polished AI-driven maze game where you play as a mouse escaping cats using backtracking and minimax AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

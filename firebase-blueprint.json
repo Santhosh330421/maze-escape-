@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "GameResult": {
+      "title": "GameResult",
+      "description": "Stores the result of a single game session.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the player."
+        },
+        "score": {
+          "type": "number",
+          "description": "The score achieved in the game."
+        },
+        "level": {
+          "type": "number",
+          "description": "The level reached."
+        },
+        "time": {
+          "type": "number",
+          "description": "The time taken in seconds."
+        },
+        "moves": {
+          "type": "number",
+          "description": "The number of moves made."
+        },
+        "result": {
+          "type": "string",
+          "enum": ["win", "lose"],
+          "description": "Whether the player won or lost."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time when the result was recorded."
+        }
+      },
+      "required": ["name", "score", "level", "time", "moves", "result", "timestamp"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores user-specific statistics.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the player."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "The highest score achieved by the player."
+        },
+        "totalGames": {
+          "type": "number",
+          "description": "The total number of games played."
+        },
+        "lastPlayed": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The last time the player played."
+        }
+      },
+      "required": ["name", "bestScore", "totalGames", "lastPlayed"]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{resultId}": {
+      "schema": "GameResult",
+      "description": "A collection of game results for the global leaderboard."
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "A collection of user profiles storing stats."
+    }
+  }
+}

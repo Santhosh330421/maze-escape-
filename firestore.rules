@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: leaderboard
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (1-20 chars) - Player name
+    //   - score: number (positive) - Game score
+    //   - level: number (positive) - Level reached
+    //   - time: number (positive) - Time in seconds
+    //   - moves: number (positive) - Total moves
+    //   - result: string ('win' | 'lose') - Game outcome
+    //   - timestamp: timestamp - When recorded
+    //
+    // Collection: users
+    // Document ID: userId (auth.uid)
+    // Fields:
+    //   - name: string (1-20 chars) - Player name
+    //   - bestScore: number (positive) - High score
+    //   - totalGames: number (positive) - Games played
+    //   - lastPlayed: timestamp - Last session
+    //   - role: string (optional) - 'admin' or 'user'
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "santhoshkumaran.344@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 40;
+    }
+
+    function isPositive(val) {
+      return val is number && val >= 0;
+    }
+
+    function isValidGameResult(data) {
+      return data.keys().hasAll(['name', 'score', 'level', 'time', 'moves', 'result', 'timestamp']) &&
+             data.keys().hasOnly(['name', 'score', 'level', 'time', 'moves', 'result', 'timestamp']) &&
+             isValidName(data.name) &&
+             isPositive(data.score) &&
+             isPositive(data.level) &&
+             isPositive(data.time) &&
+             isPositive(data.moves) &&
+             data.result in ['win', 'lose'] &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      let baseFields = ['name', 'bestScore', 'totalGames', 'lastPlayed'];
+      let allFields = data.keys().hasAny(['role']) ? baseFields.concat(['role']) : baseFields;
+      
+      return data.keys().hasAll(baseFields) &&
+             data.keys().hasOnly(allFields) &&
+             isValidName(data.name) &&
+             isPositive(data.bestScore) &&
+             isPositive(data.totalGames) &&
+             data.lastPlayed is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /leaderboard/{resultId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidGameResult(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && isValidUserProfile(request.resource.data) && 
+                            (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+    }
+  }
+}
